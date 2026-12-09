@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { GroupedResult, SearchHit, SearchResult, Supplier } from '@shared/types'
+import type { GroupedResult, SearchHit, SearchResult, SearchSort, Supplier } from '@shared/types'
 import GroupedResults from './GroupedResults.tsx'
 import ItemCard from './ItemCard.tsx'
+import SortTh from './SortTh.tsx'
 
 const LIMIT = 200
 
@@ -31,6 +32,7 @@ export default function SearchView() {
   const [onlyActive, setOnlyActive] = useState(true)
   const [grouped, setGrouped] = useState(false)
   const [onlyMulti, setOnlyMulti] = useState(false)
+  const [sort, setSort] = useState<SearchSort>('relevance')
   const [result, setResult] = useState<SearchResult | null>(null)
   const [groups, setGroups] = useState<GroupedResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -66,6 +68,7 @@ export default function SearchView() {
         supplierIds: selected.length ? selected : undefined,
         maxPrice: maxPrice === '' ? null : Number(maxPrice),
         onlyActive,
+        sort,
         limit: LIMIT,
       }
       const request = grouped
@@ -87,7 +90,7 @@ export default function SearchView() {
         })
     }, 180)
     return () => clearTimeout(timer)
-  }, [text, selected, maxPrice, onlyActive, grouped, onlyMulti, revision])
+  }, [text, selected, maxPrice, onlyActive, grouped, onlyMulti, sort, revision])
 
   function toggleSupplier(id: number) {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -188,6 +191,8 @@ export default function SearchView() {
       {groups && groups.groups.length > 0 && (
         <GroupedResults
           result={groups}
+          sort={sort}
+          onSort={setSort}
           onChanged={() => setRevision((r) => r + 1)}
           onOpenItem={setOpenItem}
         />
@@ -201,7 +206,7 @@ export default function SearchView() {
                 <tr>
                   <th>Поставщик</th>
                   <th>Наименование</th>
-                  <th className="num">Цена</th>
+                  <SortTh label="Цена" sort={sort} onSort={setSort} />
                   <th className="num">Со скидкой</th>
                   <th className="num">От кол-ва</th>
                   <th>Ед.</th>

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import type { GroupedResult, MatchSuggestion, ProductGroup, SearchHit } from '@shared/types'
+import type { GroupedResult, MatchSuggestion, ProductGroup, SearchHit, SearchSort } from '@shared/types'
+import SortTh from './SortTh.tsx'
 
 const money = (v: number | null) =>
   v === null ? '—' : v.toLocaleString('ru-RU', { maximumFractionDigits: 2 })
 
 /** Насколько это предложение дороже самого дешёвого в группе. */
 function overpay(offer: SearchHit, min: number | null): string {
-  if (min === null || offer.price === null || min <= 0 || offer.price === min) return ''
+  // Цена 0 — «цены нет»: в минимум она не входит, и переплату по ней не считаем.
+  if (min === null || offer.price === null || offer.price <= 0 || min <= 0 || offer.price === min) return ''
   return `+${Math.round(((offer.price - min) / min) * 100)}%`
 }
 
@@ -136,9 +138,11 @@ function Group({
 }
 
 export default function GroupedResults({
-  result, onChanged, onOpenItem,
+  result, sort, onSort, onChanged, onOpenItem,
 }: {
   result: GroupedResult
+  sort: SearchSort
+  onSort: (next: SearchSort) => void
   onChanged: () => void
   onOpenItem: (itemId: number) => void
 }) {
@@ -158,7 +162,7 @@ export default function GroupedResults({
               <th />
               <th>Товар</th>
               <th>Дешевле всего у</th>
-              <th className="num">Мин. цена</th>
+              <SortTh label="Мин. цена" sort={sort} onSort={onSort} />
               <th className="num">Макс.</th>
               <th className="num">Разброс</th>
             </tr>
