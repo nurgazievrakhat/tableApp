@@ -12,6 +12,7 @@ import type { ImportResult } from '../electron/db/repo/imports.ts'
 import type {
   SearchQuery, SearchResult, SearchHit, Correction, ProductGroup, GroupedResult,
 } from '../electron/db/repo/search.ts'
+import type { SearchSort } from '../electron/db/repo/sort.ts'
 import type { LinkStats, MatchSuggestion } from '../electron/db/repo/products.ts'
 import type {
   ItemDetail, PriceChange, ChangesQuery, ChangesReport, ChangeRow,
@@ -26,7 +27,7 @@ export type {
   Supplier, SupplierDetails, SupplierProfile, BackupInfo, BackupState,
   UpdateState, UpdateStatus,
   Mapping, MappingLookup, SaveMappingInput, ImportResult,
-  SearchQuery, SearchResult, SearchHit, Correction, Source, SourceStatus,
+  SearchQuery, SearchSort, SearchResult, SearchHit, Correction, Source, SourceStatus,
   ProductGroup, GroupedResult, LinkStats, MatchSuggestion,
   ItemDetail, PriceChange, ChangesQuery, ChangesReport, ChangeRow,
   WatchState, WatchedFolder, PendingFile, WatchEvent,

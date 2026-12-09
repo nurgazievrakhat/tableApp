@@ -2,6 +2,7 @@ import { getDatabase } from '../connection.ts'
 import { normalizeName, normalizeArticle } from '../../parser/normalize.ts'
 import { effectivePrice } from '../../parser/promo.ts'
 import { correctToken, tokenExists } from './spelling.ts'
+import { priceOrderSql, sortGroupsByPrice, type SearchSort } from './sort.ts'
 
 /** Потолок выдачи: столько строк уже не читают, а IPC и отрисовка не бесплатны. */
 const MAX_LIMIT = 1000
@@ -12,6 +13,8 @@ export interface SearchQuery {
   minPrice?: number | null
   maxPrice?: number | null
   onlyActive?: boolean
+  /** По умолчанию — по совпадению с запросом. */
+  sort?: SearchSort
   limit?: number
   offset?: number
 }
@@ -235,6 +238,9 @@ export function search(q: SearchQuery): SearchResult {
 
   // Точное совпадение артикула — всегда наверх, дальше по релевантности bm25.
   // Позиции без цены уходят в конец: сравнивать по ним нечего.
+  // При сортировке по цене её ключи встают первыми, а прежние разводят равные
+  // цены — так @exactArticle нужен запросу в любом варианте.
+  const byPrice = priceOrderSql(q.sort)
   const rows = db
     .prepare(
       `SELECT ${ITEM_FIELDS},
@@ -243,7 +249,8 @@ export function search(q: SearchQuery): SearchResult {
        JOIN items i ON i.id = items_fts.rowid
        JOIN suppliers s ON s.id = i.supplier_id
        WHERE ${filter}
-       ORDER BY (i.article_norm IS NOT NULL AND i.article_norm = @exactArticle) DESC,
+       ORDER BY ${byPrice ? `${byPrice},` : ''}
+                (i.article_norm IS NOT NULL AND i.article_norm = @exactArticle) DESC,
                 (i.price IS NULL) ASC,
                 bm25(items_fts) ASC,
                 i.price ASC
@@ -368,7 +375,8 @@ export function searchGrouped(
     const suppliers = new Set(offers.map((o) => o.supplierId))
     if (q.onlyMulti && suppliers.size < 2) continue
 
-    const prices = offers.map((o) => o.price).filter((p): p is number => p !== null)
+    // Нулевая цена — это «цены нет»: в минимум и разброс не идёт.
+    const prices = offers.map((o) => o.price).filter((p): p is number => p !== null && p > 0)
     const minPrice = prices.length ? Math.min(...prices) : null
     const maxPrice = prices.length ? Math.max(...prices) : null
 
@@ -391,7 +399,7 @@ export function searchGrouped(
 
   const limit = Math.min(q.limit ?? 200, MAX_LIMIT)
   return {
-    groups: groups.slice(0, limit),
+    groups: sortGroupsByPrice(groups, q.sort).slice(0, limit),
     total: groups.length,
     elapsedMs: Date.now() - started,
     query: flat.query,

@@ -11,6 +11,7 @@
     "dist:win": "vite build && electron-builder --win nsis --publish never",
     "postinstall": "electron-builder install-app-deps",
     "check:parser": "node --no-warnings scripts/check-parser.mts",
+    "check:sort": "node --no-warnings scripts/check-sort.mts",
     "release:win": "vite build && electron-builder --win nsis --publish always"
   },
   "dependencies": {
