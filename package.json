@@ -1,6 +1,6 @@
 {
   "name": "table-easy-app",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Поиск товаров и сравнение цен по прайс-листам поставщиков",
   "main": "dist-electron/main.js",
